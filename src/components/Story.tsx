@@ -30,11 +30,11 @@ function speechCtor(): SR | null {
 
 export function Story({
   nano,
-  onDone,
+  onReading,
   onSkip,
 }: {
   nano: NanoState | "checking";
-  onDone: (f: Fields, source: Source, ms: number) => void;
+  onReading: (p: Promise<{ fields: Fields; source: Source; ms: number }>) => void;
   onSkip: (reason: string) => void;
 }) {
   const [text, setText] = useState("");
@@ -90,9 +90,8 @@ export function Story({
     try {
       if (nano !== "available") setBusy("Getting Gemini Nano ready on this laptop");
       await prepareNano((p) => setBusy(`Downloading Gemini Nano, ${Math.round(p * 100)}%`));
-      setBusy("Gemini Nano is reading what you wrote, on this laptop");
-      const r = await readStory(text);
-      onDone(r.fields, r.source, r.ms);
+      // Start reading and move on at once: the answers fill in on the next screen while Gemini Nano works.
+      onReading(readStory(text));
     } catch (e) {
       console.warn(e);
       setBusy(null);

@@ -100,15 +100,19 @@ export function Chip({
   children,
   check,
   flag,
+  radio,
 }: {
   on: boolean;
   onClick: () => void;
   children: ReactNode;
   check?: boolean;
   flag?: boolean;
+  /** One choice from a group: announced as a radio button with its question. */
+  radio?: boolean;
 }) {
+  const state = radio ? { role: "radio", "aria-checked": on } : { "aria-pressed": on };
   return (
-    <button type="button" className={`chip${flag ? " flag" : ""}`} aria-pressed={on} onClick={onClick}>
+    <button type="button" className={`chip${flag ? " flag" : ""}${on ? " on" : ""}`} {...state} onClick={onClick}>
       {check && (
         <span className="tick" aria-hidden>
           {on && (
