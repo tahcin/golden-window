@@ -241,7 +241,7 @@ async function explainNow(f: Fields, tr: Triage): Promise<{ text: string; source
   );
   const r = await timed("Explain the result", "PREFER_ON_DEVICE", () => m.generateContent(`You explain a hearing check result to a worried adult in plain, warm English.
 The advice below was decided by fixed medical rules. Repeat its urgency exactly. Never soften it, never say it is probably wax or a cold, never suggest waiting, and never claim a diagnosis.
-Write 3 or 4 sentences in second person: what the check found, why the timing matters (guidelines say prompt management may improve recovery, and a delay to treatment is linked to poorer outcomes), and what to do next, using the "what to do" advice. No emoji. No headings, no lists, no labels, and never write a field name or anything with an underscore.
+Write 3 or 4 sentences in second person: what the check found (say it is a possible sudden hearing loss that needs a doctor to confirm, and do not explain ear anatomy or how hearing works), why the timing matters (guidelines say prompt management may improve recovery, and a delay to treatment is linked to poorer outcomes), and what to do next, using the "what to do" advice. No emoji. No headings, no lists, no labels, and never write a field name or anything with an underscore.
 Result: ${JSON.stringify(explainPayload(f, tr))}`));
   const text = plainProse(tidy(r.response.text()));
   const source = (r.response.inferenceSource as Source) ?? "on_device";
