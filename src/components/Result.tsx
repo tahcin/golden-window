@@ -158,7 +158,7 @@ function FindCare() {
       setErr(
         isOffline()
           ? "You are offline, so I cannot search. Go to the nearest hospital emergency department, or call your emergency number and say you have sudden hearing loss."
-          : "The AI search is not available right now, so open the map search below instead. Go to the nearest hospital emergency department if unsure, and say you have sudden hearing loss.",
+          : `Open a map search for an urgent ENT clinic or emergency department in ${city.trim()}, and call ahead to say you have sudden hearing loss.`,
       );
     }
     setBusy(false);
@@ -184,7 +184,7 @@ function FindCare() {
         </button>
       </form>
       {city.trim() && !res && <p className="muted">Sends: "{careQuery(city)}"</p>}
-      {err && <div className="banner">{err}</div>}
+      {err && <p className="body">{err}</p>}
       {(err || res) && <MapLinks city={city} />}
       {res && (
         <div className="stack">

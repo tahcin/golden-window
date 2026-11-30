@@ -130,7 +130,7 @@ function storyPrompt(text: string) {
   return `Fill in a hearing-loss triage checklist from a person's own description of an ear problem.
 
 Field guide:
-- hearing_change: "sudden" when the hearing dropped or went muffled within hours or up to 3 days, including waking up with it. "gradual" only when they say it got worse slowly over weeks, months or years. "none" if they say their hearing is fine. Otherwise "unsure".
+- hearing_change: "sudden" when the hearing dropped or an ear went blocked, full, muffled or ringing within hours or up to 3 days, including waking up with it. A blocked or muffled ear is a hearing change even if they never use the word "hearing". "gradual" only when they say it got worse slowly over weeks, months or years. "none" only if they say their hearing in the problem ear is fine and nothing feels blocked, muffled or ringing; "my other ear is fine" is not "none". Otherwise "unsure".
 - onset_days_ago: 0 if it started today or this morning, 1 if yesterday, 2 for two days ago, and so on. -1 if not stated.
 - onset_clock_hour: the hour it started on a 24-hour clock if they say a time (7 am is 7, 10 pm is 22), else -1.
 - affected_ear: the ear that sounds worse.
@@ -140,6 +140,8 @@ Field guide:
 - recent_cold, recent_flight, recent_swimming, loud_noise, head_injury, ear_pain, discharge: true only if mentioned.
 - neuro_red_flags: true only for face drooping, weakness or numbness of the face, arm or leg, slurred speech, double vision, confusion or a sudden severe headache. red_flag_details: their words for it, else "".
 Anything not mentioned is false.
+
+Example: "I woke up this morning and my right ear feels blocked, and my left ear is fine" gives hearing_change "sudden", onset_days_ago 0, affected_ear "right", ear_fullness true.
 
 Example: "Since lunch two days ago my left ear has felt blocked and I have a buzzing in it" gives hearing_change "sudden", onset_days_ago 2, onset_clock_hour 13, affected_ear "left", ear_fullness true, tinnitus true, everything else false.
 
@@ -157,6 +159,8 @@ const CUES: [keyof Fields, RegExp][] = [
   ["head_injury", /\b(hit my head|head injury|knock(ed)? (to|on) (my|the) head|concussion|fell and hit)\b/i],
   ["neuro_red_flags", /\b(droop(ing|y)?|slurr(ed|ing)|numb(ness)?|weak(ness)? (in|on) my (arm|leg|face)|double vision|worst headache|can'?t move my)\b/i],
 ];
+// Words that mean the ear is not hearing normally. With any of these, "my hearing seems fine" is never kept.
+const HEARING_CUE = /\b(blocked|plugged|full(ness)?|muffled|under ?water|clogged|stuffed|ring(ing)?|buzz(ing)?|tinnitus|deaf|can'?t hear|cannot hear|can not hear|hard to hear|lost (my )?hearing|hearing loss|quiet(er)?|dull)\b/i;
 const SUDDEN = /\b(woke up|wake up|this morning|suddenly|sudden|overnight|out of nowhere|all of a sudden|today|yesterday|last night)\b/i;
 const NEGATED = (k: string) => new RegExp(`\\b(no|not|without|never)\\b[^.]{0,20}${k}`, "i");
 
@@ -167,6 +171,8 @@ export function raiseFromKeywords(text: string, f: Fields): Fields {
     if (m && !NEGATED(m[0]).test(text)) (out[k] as boolean) = true;
   }
   if (out.neuro_red_flags && !f.neuro_red_flags) out.red_flag_details = text.match(CUES[6][1])?.[0] ?? "a possible stroke sign";
+  const cue = text.match(HEARING_CUE);
+  if (out.hearing_change === "none" && cue && !NEGATED(cue[0]).test(text)) out.hearing_change = SUDDEN.test(text) ? "sudden" : "unsure";
   if (SUDDEN.test(text) && (out.hearing_change === "gradual" || out.hearing_change === "unsure") && (out.ear_fullness || /hear/i.test(text)))
     out.hearing_change = "sudden";
   return out;
@@ -235,11 +241,11 @@ async function explainNow(f: Fields, tr: Triage): Promise<{ text: string; source
   );
   const r = await timed("Explain the result", "PREFER_ON_DEVICE", () => m.generateContent(`You explain a hearing check result to a worried adult in plain, warm English.
 The advice below was decided by fixed medical rules. Repeat its urgency exactly. Never soften it, never say it is probably wax or a cold, never suggest waiting, and never claim a diagnosis.
-Write 3 or 4 sentences in second person: what the check found, why the timing matters (guidelines say prompt management may improve recovery, and a delay to treatment is linked to poorer outcomes), and what to do next, using what_to_do. No emoji. No headings, no lists.
+Write 3 or 4 sentences in second person: what the check found, why the timing matters (guidelines say prompt management may improve recovery, and a delay to treatment is linked to poorer outcomes), and what to do next, using the "what to do" advice. No emoji. No headings, no lists, no labels, and never write a field name or anything with an underscore.
 Result: ${JSON.stringify(explainPayload(f, tr))}`));
-  const text = tidy(r.response.text());
+  const text = plainProse(tidy(r.response.text()));
   const source = (r.response.inferenceSource as Source) ?? "on_device";
-  if (!text || !safeExplanation(text)) return { text: tr.action, source, replaced: true };
+  if (!text || !safeExplanation(text) || /[_{}[\]"]|^\s*\w+\s*:/m.test(text)) return { text: tr.action, source, replaced: true };
   return { text, source, replaced: false };
 }
 
@@ -323,6 +329,17 @@ function tidy(text: string) {
     .trim()
     .replace(/ *\u2014 */g, ", ")
     .replace(/ +[\u2013-] +/g, ", ");
+}
+
+/** Strips any echoed field labels ("what_to_do: ...", "advice: ...") and markdown from a model's prose. */
+export function plainProse(text: string) {
+  return text
+    .replace(/\*\*?|^#+\s*/gm, "")
+    .replace(/(^|[\s.;])[a-z]+(?:_[a-z]+)+\s*:\s*/g, "$1")
+    .replace(/(^|\n)\s*(advice|result|summary|explanation)\s*:\s*/gi, "$1")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\s*\n\s*/g, " ")
+    .trim();
 }
 
 function dedupe<T extends { title: string }>(xs: T[]) {
