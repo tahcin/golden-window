@@ -94,6 +94,10 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
           <p className="lead">
             The first sign is usually a full or blocked ear, so people wait for it to pop, and doctors who see it first can make the same mistake.
           </p>
+          <p className="body">
+            I built Golden Window after it happened to me. My right ear felt blocked one morning in October, I was sent home with ear drops, and
+            it was five days before anyone tested my hearing and found a severe sudden loss that needed treatment straight away.
+          </p>
         </div>
         <div className="grid3">
           <div>
