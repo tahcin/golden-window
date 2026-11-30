@@ -82,7 +82,7 @@ export function Result({
           {exp && <SourceBadge source={exp.source} />}
         </div>
         {exp ? (
-          <p className="explain">{exp.text}</p>
+          <p className="explain">{calm(exp.text)}</p>
         ) : expErr ? (
           <p className="body">{tr.action}</p>
         ) : (
@@ -245,7 +245,7 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
     setOffline(off);
     try {
       const r = await draftLetter(payload);
-      setText(r.text);
+      setText(calm(r.text));
       setSource(r.source);
     } catch (e) {
       console.warn(e);
@@ -330,6 +330,17 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
   );
 }
 
+const MODE_WORDS: Record<string, string> = {
+  ONLY_ON_DEVICE: "Never leaves your laptop",
+  PREFER_ON_DEVICE: "On your laptop when it can",
+  PREFER_IN_CLOUD: "Cloud first, laptop if offline",
+  ONLY_IN_CLOUD: "Cloud only",
+};
+
+/** Models sometimes shout a word ("TODAY"). Lower-case all-capital words of four letters or more; short ones like ENT or GP stay. */
+const KEEP_CAPS = new Set(["NICE", "SSNHL", "ISSNHL", "SNHL", "AAO", "HNS", "NHS", "MRI", "AUDIOMETRY_NOT_USED"]);
+const calm = (t: string) => t.replace(/\b[A-Z]{4,}\b/g, (w) => (KEEP_CAPS.has(w) ? w : w.toLowerCase()));
+
 function RunLog() {
   const runs = useSyncExternalStore(runStore.subscribe, runStore.get);
   if (!runs.length) return null;
@@ -347,7 +358,10 @@ function RunLog() {
               <span className="dot" />
               {r.source === "on_device" ? "This laptop, Gemini Nano" : r.source === "in_cloud" ? "Cloud, Gemini" : "Did not run"}
             </span>
-            <code>{r.mode}</code>
+            <span className="mode">
+              {MODE_WORDS[r.mode] ?? r.mode}
+              <code>{r.mode}</code>
+            </span>
             <span className="ms">{(r.ms / 1000).toFixed(1)} s</span>
           </div>
         ))}

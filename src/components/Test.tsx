@@ -253,8 +253,10 @@ export function ToneTest({
         >
           <span className={`ring ${sim && tone ? "on" : ""}`} />
           I hear it
-          <small id="hear-help">or press the space bar or Enter</small>
         </button>
+        <p id="hear-help" className="hear-help">
+          Or press the space bar
+        </p>
         <div className="dots" role="img" aria-label={`Tone ${idx + 1} of ${order.length}`}>
           {order.map((o, k) => (
             <span key={k} className={`${o.ear} ${k < idx ? "done" : k === idx ? "now" : ""}`} />

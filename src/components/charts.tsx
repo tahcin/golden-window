@@ -82,7 +82,32 @@ export function EarChart({ t, compact = false }: { t: Thresholds; compact?: bool
           )}
         </svg>
       </div>
-      <div className="gap-row" style={{ display: "grid", gridTemplateColumns: `repeat(${FREQS.length}, minmax(0, 1fr))`, padding: `0 ${pad.r}px 0 ${pad.l}px` }}>
+      <table className="sr-only">
+        <caption>Quietest tone each ear heard, in dB below your comfortable level, and the gap between them</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pitch</th>
+            <th scope="col">Left ear</th>
+            <th scope="col">Right ear</th>
+            <th scope="col">Gap</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FREQS.map((f) => {
+            const l = t.left[f];
+            const r = t.right[f];
+            return (
+              <tr key={f}>
+                <th scope="row">{fmtHz(f)}</th>
+                <td>{l == null ? "not tested" : `${l} dB`}</td>
+                <td>{r == null ? "not tested" : `${r} dB`}</td>
+                <td>{l == null || r == null ? "not known" : `${Math.abs(l - r)} dB`}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div aria-hidden className="gap-row" style={{ display: "grid", gridTemplateColumns: `repeat(${FREQS.length}, minmax(0, 1fr))`, padding: `0 ${pad.r}px 0 ${pad.l}px` }}>
         {FREQS.map((f) => {
           const l = t.left[f];
           const r = t.right[f];
