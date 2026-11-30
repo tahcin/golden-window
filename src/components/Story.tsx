@@ -104,7 +104,7 @@ export function Story({
     <div className="stack-lg">
       <div className="stack">
         <div className="page-head">
-          <h2>Tell me what happened</h2>
+          <h1 className="h2-look">Tell me what happened</h1>
           <Owl mood={busy ? "think" : "hello"} size={84} />
         </div>
         <p className="lead">

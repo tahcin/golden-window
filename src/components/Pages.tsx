@@ -14,7 +14,7 @@ const STOPS = [
     h: 0,
     open: 1,
     clock: "Hour 0",
-    text: "Your ear feels full or blocked, so you wait for it to pop. Doctors who see it first often make the same guess.",
+    text: "At most 32 to 65% of cases recover on their own.",
     src: "AAO-HNS talking points",
     href: "https://www.entnet.org/sites/default/files/SHL-talking-points-physicians.pdf",
   },
@@ -22,15 +22,15 @@ const STOPS = [
     h: 24,
     open: 0.74,
     clock: "Hour 24",
-    text: "UK guidance says sudden hearing loss from the last 30 days should be seen within a day by ENT or an emergency department.",
-    src: "NICE NG98, 1.1.2",
-    href: "https://www.nice.org.uk/guidance/ng98/chapter/Recommendations",
+    text: "In a study of 518 patients, the median wait for treatment through an emergency department was 1 day.",
+    src: "Klein et al., Laryngoscope 2025",
+    href: "https://pubmed.ncbi.nlm.nih.gov/39301868/",
   },
   {
     h: 72,
     open: 0.46,
     clock: "Hour 72",
-    text: "One NHS research team says steroids should start within 72 hours of symptoms to maximise the chance of hearing recovery.",
+    text: "One NHS team starts steroids within 72 hours to give hearing the best chance.",
     src: "NHS HRA study summary",
     href: "https://hra.nhs.uk/planning-and-improving-research/application-summaries/research-summaries/is-the-hum-test-a-valid-tool-in-unilateral-hearing-loss",
   },
@@ -38,7 +38,7 @@ const STOPS = [
     h: 336,
     open: 0.12,
     clock: "Day 14",
-    text: "The US guideline puts the treatment options in the first two weeks, and says prompt management may improve recovery.",
+    text: "The US guideline puts treatment in the first two weeks.",
     src: "AAO-HNS 2019, KAS 8",
     href: "https://pubmed.ncbi.nlm.nih.gov/31369359/",
   },
@@ -46,25 +46,38 @@ const STOPS = [
     h: 360,
     open: 0.05,
     clock: "Day 15",
-    text: "In a study of 518 patients, the median wait for treatment was 1 day through an emergency department and 15 days through a GP.",
+    text: "In the same study, the median wait through a GP was 15 days.",
     src: "Klein et al., Laryngoscope 2025",
     href: "https://pubmed.ncbi.nlm.nih.gov/39301868/",
   },
 ];
 
-/** Scroll position (0 to 1) mapped onto the stops, each stop getting an equal share. */
+const clockLabel = (h: number) => (h <= 72 ? `Hour ${Math.round(h)}` : `Day ${Math.floor(h / 24)}`);
+
+/** Scroll position (0 to 1) mapped onto the stops. Each stop holds for a while, then the clock runs to the next one.
+ *  The fact shown always belongs to the band the clock is in, so the label and the fact change at the same moment. */
 function at(p: number) {
-  const seg = Math.min(STOPS.length - 1.0001, Math.max(0, p) * (STOPS.length - 1));
-  const i = Math.floor(seg);
-  const f = seg - i;
-  const a = STOPS[i];
-  const b = STOPS[Math.min(i + 1, STOPS.length - 1)];
+  const n = STOPS.length;
+  const x = Math.min(0.99999, Math.max(0, p)) * n;
+  const k = Math.floor(x);
+  const local = x - k;
+  const f = k >= n - 1 ? 0 : Math.max(0, (local - 0.5) / 0.5);
+  const a = STOPS[k];
+  const b = STOPS[Math.min(k + 1, n - 1)];
   const ease = f * f * (3 - 2 * f);
-  return { i: f > 0.5 ? i + 1 : i, open: a.open + (b.open - a.open) * ease, hours: a.h + (b.h - a.h) * f };
+  const hours = f >= 1 ? b.h : a.h + (b.h - a.h) * f;
+  let i = 0;
+  STOPS.forEach((s, j) => {
+    if (hours >= s.h) i = j;
+  });
+  return { i, open: a.open + (b.open - a.open) * ease, hours };
 }
 
+/** Reduced motion, or a screen too short to pin the window (for example at 200% zoom), gets a still version with a slider. */
 function useReducedMotion() {
-  const [r] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [r] = useState(
+    () => typeof matchMedia !== "undefined" && (matchMedia("(prefers-reduced-motion: reduce)").matches || window.innerHeight < 620),
+  );
   return r;
 }
 
@@ -99,7 +112,6 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
   }, [reduced]);
 
   const now = at(p);
-  const stop = STOPS[now.i];
   const dusk = 1 - now.open;
 
   return (
@@ -107,11 +119,14 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
       <section className="hero" ref={heroRef}>
         <div className="hero-copy">
           <h1>Woke up with a muffled or ringing ear?</h1>
-          <p className="lead">
-            Sudden hearing loss in one ear is a medical emergency that is easy to mistake for wax or a cold. Golden Window is a five-minute check
-            in Chrome that compares your two ears with ordinary headphones, tells you how soon you need to be seen, and writes a note for the
-            doctor.
+          <p className="problem-line">
+            It could be sudden hearing loss, an emergency that feels like a blocked ear. UK guidance says to be seen{" "}
+            <b>within 24 hours</b>.{" "}
+            <a href="https://www.nice.org.uk/guidance/ng98/chapter/Recommendations" target="_blank" rel="noreferrer">
+              NICE NG98
+            </a>
           </p>
+          <p className="answer">This five-minute check in Chrome compares your two ears and tells you how soon to be seen.</p>
           <div className="row">
             <button className="btn lg" onClick={onStart}>
               Start the five-minute check
@@ -152,7 +167,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
           <div className="stage-copy">
             <h2>The window for treatment narrows by the hour</h2>
             <div className="clock" aria-hidden>
-              {now.hours < 72 ? `Hour ${Math.round(now.hours)}` : `Day ${Math.floor(now.hours / 24)}`}
+              {clockLabel(now.hours)}
             </div>
             <ol className="rail" aria-hidden>
               {STOPS.map((s, k) => (
@@ -175,12 +190,16 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
             {reduced && (
               <label className="slider">
                 <span>Move through time</span>
-                <input type="range" min={0} max={1000} value={Math.round(p * 1000)} onChange={(e) => setP(+e.target.value / 1000)} />
+                <input type="range" aria-valuetext={clockLabel(now.hours)} min={0} max={1000} value={Math.round(p * 1000)} onChange={(e) => setP(+e.target.value / 1000)} />
               </label>
             )}
-            <span className="sr-only" aria-live="polite">
-              {stop.clock}: {stop.text}
-            </span>
+            <ol className="sr-only">
+              {STOPS.map((s) => (
+                <li key={s.h}>
+                  {s.clock}: {s.text} Source: {s.src}.
+                </li>
+              ))}
+            </ol>
           </div>
           <div className="stage-art">
             <GoldenWindow open={now.open} dusk={dusk} />
@@ -188,24 +207,9 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
         </div>
       </section>
 
-      <section className="section story-block">
-        <div className="story-grid reveal">
-          <Owl mood="idle" size={96} className="story-owl" />
-          <div className="stack">
-            <h2>Why I built this</h2>
-            <p className="story-text">
-              My right ear felt blocked one morning in October and I was sent home with ear drops. It was <mark>five days</mark> before anyone tested
-              my hearing and found a severe sudden loss that needed treatment straight away. I was lucky and it came back, and Golden Window is the
-              check I wish I had done on the first morning.
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section className="section">
         <div className="section-head reveal">
           <h2>How the check works</h2>
-          <p className="lead">About five minutes, in Chrome on a laptop, with any headphones.</p>
         </div>
         <div className="steps">
           {HOW.map((h, k) => (
@@ -222,10 +226,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
       <section className="section">
         <div className="section-head reveal">
           <h2>Your words stay on your laptop</h2>
-          <p className="lead">
-            Each AI job runs where it makes most sense, either on this laptop with Gemini Nano in Chrome or in the cloud with Gemini, through
-            Firebase AI Logic. No model decides how urgent you are: fixed rules from clinical guidance do, and the AI only explains them.
-          </p>
+          <p className="lead">Fixed rules from clinical guidance decide how urgent you are. The AI only explains them.</p>
         </div>
         <div className="runs reveal">
           {RUNS.map((r) => (
@@ -254,10 +255,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
         <div className="two-col">
           <div className="stack reveal">
             <h2>The science behind it</h2>
-            <p className="body">
-              Golden Window is a triage aid, not a medical device, and it does not diagnose. It never tells you to wait and see, and when in doubt it
-              sends you to be seen today.
-            </p>
+            <p className="body">A triage aid, not a medical device. When in doubt, it sends you to be seen today.</p>
           </div>
           <Science />
         </div>
@@ -266,6 +264,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
       <section className="closing reveal">
         <Owl mood="idle" size={104} />
         <h2>If one ear changed suddenly, check it today</h2>
+        <p className="lead">I built this after my own blocked ear went five days without a hearing test.</p>
         <button className="btn lg" onClick={onStart}>
           Start the five-minute check
           <Arrow />
@@ -286,7 +285,7 @@ function Arrow() {
 const HOW = [
   {
     title: "Say what happened",
-    text: "Type or dictate it in your own words. Gemini Nano turns it into a few answers on your laptop, and you check each one.",
+    text: "In your own words. Gemini Nano reads it on your laptop.",
     art: (
       <svg viewBox="0 0 160 100" aria-hidden>
         <rect x="20" y="14" width="120" height="62" rx="12" fill="#fff" stroke="var(--line-strong)" strokeWidth="2" />
@@ -298,7 +297,7 @@ const HOW = [
   },
   {
     title: "Compare your ears",
-    text: "Short beeps in one ear at a time find the quietest tone each ear hears, so the gap between them shows up.",
+    text: "Beeps in one ear at a time show the gap between them.",
     art: (
       <svg viewBox="0 0 160 100" aria-hidden>
         <path d="M80 18c-26 0-40 16-40 40" fill="none" stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" />
@@ -314,7 +313,7 @@ const HOW = [
   },
   {
     title: "Get seen in time",
-    text: "Clear advice on how soon to be seen, where to go today, and a note to hand the doctor at the front desk.",
+    text: "How soon to go, where to go, and a note for the doctor.",
     art: (
       <svg viewBox="0 0 160 100" aria-hidden>
         <rect x="40" y="10" width="64" height="82" rx="8" fill="#fff" stroke="var(--line-strong)" strokeWidth="2" />
@@ -331,25 +330,25 @@ const RUNS = [
     job: "Reading what you wrote",
     where: "This laptop only",
     cls: "device",
-    why: "Your own words about your health never leave the device. Without Gemini Nano you get a short form instead, not a cloud call.",
+    why: "Your words never leave the device.",
   },
   {
     job: "Explaining your result",
     where: "This laptop first, cloud if needed",
     cls: "both",
-    why: "Runs locally when Gemini Nano is ready, otherwise Gemini in the cloud gets only your confirmed answers.",
+    why: "The cloud gets only your confirmed answers.",
   },
   {
     job: "Writing the doctor note",
     where: "Cloud first, this laptop when offline",
     cls: "both",
-    why: "The larger cloud model writes a cleaner note. You see exactly what is sent, and with no connection Gemini Nano writes it instead.",
+    why: "You see exactly what is sent.",
   },
   {
     job: "Finding where to go",
     where: "Cloud with Google Search",
     cls: "cloud",
-    why: "Sends only your city. There is no offline version on purpose, because a small model would invent hospital names.",
+    why: "Sends only your city.",
   },
 ];
 
@@ -365,7 +364,7 @@ export function Tracker({ onBack, onStart }: { onBack: () => void; onStart: () =
     <div className="stack-lg">
       <div className="page-head">
         <div className="stack">
-          <h2>Your recovery chart</h2>
+          <h1 className="h2-look">Your recovery chart</h1>
           <p className="lead">
             The largest gap between your ears at each check. Bring this to your ENT appointments. It is stored on this laptop only.
           </p>
@@ -393,7 +392,9 @@ export function Tracker({ onBack, onStart }: { onBack: () => void; onStart: () =
                 <th>Date</th>
                 <th>Worse ear</th>
                 <th>Largest gap</th>
-                <th />
+                <th>
+                  <span className="sr-only">Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -415,7 +416,7 @@ export function Tracker({ onBack, onStart }: { onBack: () => void; onStart: () =
                           setTests(await listTests());
                         }}
                       >
-                        Delete
+                        Delete<span className="sr-only"> this check</span>
                       </button>
                     </td>
                   </tr>

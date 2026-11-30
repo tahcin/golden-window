@@ -77,7 +77,7 @@ export function Result({
         <div className="ai-head">
           <div className="ai-title">
             <Owl mood={!exp && !expErr ? "think" : tr.level === "check" ? "idle" : "calm"} size={56} />
-            <h3>What this means</h3>
+            <h2 className="h3-look">What this means</h2>
           </div>
           {exp && <SourceBadge source={exp.source} />}
         </div>
@@ -95,13 +95,13 @@ export function Result({
 
       {tested && (
         <section className="card stack">
-          <h3>Your ears compared</h3>
+          <h2 className="h3-look">Your ears compared</h2>
           <EarChart t={thresholds} />
         </section>
       )}
 
       <section className="stack">
-        <h3>Why this advice</h3>
+        <h2 className="h3-look">Why this advice</h2>
         <ul className="reasons">
           {[
             ...tr.reasons,
@@ -124,7 +124,7 @@ export function Result({
       <RunLog />
 
       <section className="stack no-print">
-        <h3>Track your recovery</h3>
+        <h2 className="h3-look">Track your recovery</h2>
         <p className="body">
           This check is saved on this laptop only. Repeat it each day after you have been seen, and show your doctor how the gap between your ears
           changes.
@@ -171,7 +171,7 @@ function FindCare() {
   return (
     <section id="help" className="card stack no-print">
       <div className="ai-head">
-        <h3>Where to go today</h3>
+        <h2 className="h3-look">Where to go today</h2>
         {res && <SourceBadge source={res.source} note="Google Search" />}
       </div>
       <p className="body">Type your city. Only the search below is sent, never your answers or results.</p>
@@ -256,7 +256,7 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
   return (
     <section id="letter" className="card stack">
       <div className="ai-head">
-        <h3>A note for the doctor</h3>
+        <h2 className="h3-look">A note for the doctor</h2>
         {source && <SourceBadge source={source} note={source === "on_device" ? "written offline" : undefined} />}
       </div>
       {!text && (
@@ -330,7 +330,7 @@ function RunLog() {
   return (
     <section className="card stack no-print">
       <div className="stack" style={{ gap: 6 }}>
-        <h3>What ran where in this check</h3>
+        <h2 className="h3-look">What ran where in this check</h2>
         <p className="muted">Every AI step goes through Firebase AI Logic, which picks Gemini Nano on this laptop or Gemini in the cloud for each job.</p>
       </div>
       <div className="runlog">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { explain, nanoState, runStore, type NanoState } from "./lib/ai";
 import { triage } from "./lib/triage";
 import { simProfile } from "./lib/audio";
@@ -35,8 +35,19 @@ export default function App() {
     listTests().then((t) => setHasHistory(t.length > 0));
   }, []);
 
+  const firstRender = useRef(true);
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    // Move focus to the new screen's heading so screen readers announce each step.
+    const h = document.querySelector<HTMLElement>("main h1");
+    if (h) {
+      h.tabIndex = -1;
+      h.focus({ preventScroll: true });
+    }
   }, [step]);
 
   const [scrolled, setScrolled] = useState(false);
@@ -73,6 +84,9 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a className="skip" href="#main">
+        Skip to main content
+      </a>
       <header className={`top no-print${scrolled ? " scrolled" : ""}`}>
         <div className="top-inner">
           <button className="brand" onClick={() => setStep("home")} aria-label="Golden Window, home">
@@ -88,7 +102,7 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : "flow"}>
+      <main id="main" tabIndex={-1} className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : "flow"}>
         {idx >= 0 && step !== "result" && <Progress step={idx + 1} total={FLOW.length - 1} />}
         <div key={step} className={step === "home" ? "" : "step-in"}>
         {step === "home" && <Home onStart={() => setStep("story")} hasHistory={hasHistory} onTracker={() => setStep("tracker")} />}

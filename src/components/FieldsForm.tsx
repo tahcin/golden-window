@@ -58,7 +58,7 @@ export function FieldsForm({
   return (
     <div className="stack-lg">
       <div className="stack">
-        <h2>{source ? "Here is what I understood" : "A few quick questions"}</h2>
+        <h1 className="h2-look">{source ? "Here is what I understood" : "A few quick questions"}</h1>
         <p className="lead">
           {source ? "Check each answer and fix anything I got wrong. These answers, not my wording, decide the advice." : "Tap the answers that fit. Nothing here is uploaded."}
         </p>

@@ -21,7 +21,7 @@
   --emergency: #8f0e0e;
   --emergency-soft: #fdf2f1;
   --emergency-line: #f1c7c3;
-  --today: #a3300f;
+  --today: #962a0b;
   --today-soft: #fdf4ec;
   --soon: #5c4400;
   --soon-soft: #fbf5e2;
@@ -1561,10 +1561,10 @@ main.landing {
   padding-bottom: 96px;
 }
 .hero h1 {
-  font-size: clamp(42px, 5.6vw, 76px);
-  line-height: 1.02;
-  letter-spacing: -0.045em;
-  max-width: 11ch;
+  font-size: clamp(36px, 4.3vw, 58px);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  max-width: 17ch;
 }
 .hero-copy {
   gap: 24px;
@@ -1706,14 +1706,17 @@ main.landing {
   line-height: 1.45;
   color: #f6efe3;
   opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 0.22s;
   pointer-events: none;
 }
 .caption.on {
   opacity: 1;
+  visibility: visible;
   transform: none;
   pointer-events: auto;
+  transition: opacity 0.22s ease, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
 }
 .caption a {
   color: var(--gold);
@@ -1986,7 +1989,7 @@ details.disclose summary {
     height: 70px;
   }
   .hero h1 {
-    font-size: 42px;
+    font-size: 34px;
   }
   .scroll-cue {
     bottom: 28px;
@@ -2176,4 +2179,141 @@ main.flow .card {
   border: 0;
   padding: 0;
   border-radius: 0;
+}
+
+.problem {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--line-strong);
+}
+.problem li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.problem li::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--gold);
+  margin-top: 8px;
+  grid-row: 1 / 3;
+}
+.problem li:last-child::before {
+  background: var(--right);
+}
+.problem b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.problem a {
+  font-size: 15px;
+  justify-self: start;
+  padding: 4px 0;
+}
+.answer {
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--ink);
+  font-weight: 500;
+}
+.hero {
+  align-items: start;
+  padding-top: 32px;
+}
+.hero-art {
+  align-self: center;
+}
+.hero-copy {
+  gap: 20px;
+}
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -100px;
+  z-index: 100;
+  background: var(--ink);
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+  color: #fff;
+}
+.link {
+  min-height: 44px;
+}
+.h2-look {
+  font-size: clamp(26px, 3.6vw, 32px);
+}
+.h3-look {
+  font-size: 20px;
+  letter-spacing: -0.015em;
+}
+.tone-caption {
+  font-size: 16px;
+  color: var(--ink);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.chip,
+.btn,
+.link,
+.hear-btn,
+summary,
+a {
+  scroll-margin: 96px;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+.chapter :focus-visible,
+.result :focus-visible {
+  outline-color: #fff;
+}
+.result.soon :focus-visible,
+.result.check :focus-visible {
+  outline-color: var(--ink);
+}
+main:focus { outline: none; }
+.result .fine {
+  opacity: 1;
+}
+.problem-line {
+  font-size: 21px;
+  line-height: 1.5;
+  color: var(--body);
+  max-width: 32em;
+}
+.problem-line b {
+  color: var(--ink);
+}
+.problem-line a {
+  font-size: 16px;
+  white-space: nowrap;
+}
+.hero h1 {
+  font-size: clamp(40px, 5.4vw, 74px);
+  max-width: 12ch;
+}
+h1:focus {
+  outline: none;
+}
+.closing .lead {
+  max-width: 30em;
 }

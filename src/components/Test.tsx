@@ -50,13 +50,16 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
     return (
       <div className="stack-lg">
         <div className="stack">
-          <h2>Put on your headphones</h2>
+          <h1 className="h2-look">Put on your headphones</h1>
           <p className="lead">
             Wired or Bluetooth both work. Sit somewhere quiet. Play the tone, then set your volume so it is clear and comfortable. Leave the volume
             there for the rest of the check.
           </p>
           {sim && <SimNote sim={sim} />}
         </div>
+        <p className="tone-caption" role="status">
+          {playing ? "Playing a tone now: twice in your left ear, then twice in your right ear." : played ? "The tone has finished." : ""}
+        </p>
         <div className="row">
           <button className="btn ghost" onClick={playBoth} disabled={playing}>
             {played ? "Play the tone again" : "Play the tone"}
@@ -77,12 +80,15 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
     return (
       <div className="stack-lg">
         <div className="stack">
-          <h2>Which ear do you hear it in?</h2>
+          <h1 className="h2-look">Which ear do you hear it in?</h1>
           <p className="lead">This makes sure left is really left. Play the tone, then tap the side you heard it on.</p>
         </div>
         <button className="btn ghost" onClick={playSide} disabled={playing}>
           Play tone {i + 1} of 2
         </button>
+        <p className="tone-caption" role="status">
+          {playing ? `Playing tone ${i + 1} of 2 now, in one ear only. Which side is it on?` : ""}
+        </p>
         <div className="row">
           <button className="btn" style={{ flex: 1 }} onClick={() => answer("left")} disabled={playing}>
             Left ear
@@ -118,7 +124,7 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
     <div className="stack-lg">
       <Owl mood="hello" headphones size={110} className="step-owl" />
       <div className="stack">
-        <h2>Now the ear test</h2>
+        <h1 className="h2-look">Now the ear test</h1>
         <p className="lead">
           You will hear short beeps, one ear at a time, getting quieter and louder. Press the big button (or the space bar) whenever you hear beeps,
           even very faint ones. Some rounds are silent on purpose. It takes about three minutes.
@@ -217,7 +223,7 @@ export function ToneTest({
   return (
     <div className="stack-lg">
       <div className="stack" style={{ textAlign: "center", alignItems: "center" }}>
-        <h2>Press whenever you hear beeps</h2>
+        <h1 className="h2-look">Press whenever you hear beeps</h1>
         <p className="lead">Even very faint ones. Some rounds are silent on purpose, so do not guess.</p>
         {sim && <SimNote sim={sim} />}
       </div>
@@ -233,17 +239,28 @@ export function ToneTest({
             <span>{cur.ear === "right" ? "Listening now" : ears[0] === "right" ? "Done" : "Next"}</span>
           </span>
         </div>
-        <button className={`hear-btn ${flash ? "flash" : ""}`} onPointerDown={press} aria-label="I hear it">
+        <button
+          className={`hear-btn ${flash ? "flash" : ""}`}
+          onPointerDown={press}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              press();
+            }
+          }}
+          aria-label="I hear it"
+          aria-describedby="hear-help"
+        >
           <span className={`ring ${sim && tone ? "on" : ""}`} />
           I hear it
-          <small>or press the space bar</small>
+          <small id="hear-help">or press the space bar or Enter</small>
         </button>
-        <div className="dots" aria-label={`Tone ${idx + 1} of ${order.length}`}>
+        <div className="dots" role="img" aria-label={`Tone ${idx + 1} of ${order.length}`}>
           {order.map((o, k) => (
             <span key={k} className={`${o.ear} ${k < idx ? "done" : k === idx ? "now" : ""}`} />
           ))}
         </div>
-        <p className="muted">
+        <p className="muted" role="status">
           {cur.ear === "left" ? "Left" : "Right"} ear, pitch {order.filter((o) => o.ear === cur.ear).findIndex((o) => o.freq === cur.freq) + 1} of{" "}
           {FREQS.length}
         </p>
@@ -256,7 +273,7 @@ export function Hum({ onDone }: { onDone: (w: Weber) => void }) {
   return (
     <div className="stack-lg">
       <div className="stack">
-        <h2>One last thing: the hum test</h2>
+        <h1 className="h2-look">One last thing: the hum test</h1>
         <p className="lead">
           Take your headphones off. Close your mouth and hum a low note for a few seconds. Where does the hum sound loudest?
         </p>
