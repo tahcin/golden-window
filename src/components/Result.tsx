@@ -90,6 +90,12 @@ export function Result({
             <Spinner /> Writing a plain-language explanation
           </p>
         )}
+        {tested && tr.asym.maxGap >= 10 && tr.level !== "check" && (
+          <p className="body">The gap between your ears is a reason to ask for a proper hearing test (pure-tone audiometry) today.</p>
+        )}
+        <p className="muted">
+          Wax or fluid behind the eardrum can also cause a gap between your ears. The hum test hints which, but none of it ever lowers the urgency.
+        </p>
         <p className="muted">The advice above comes from fixed rules based on clinical guidance. The AI only explains it and cannot change it.</p>
       </section>
 

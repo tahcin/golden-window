@@ -269,6 +269,8 @@ export function letterPayload(f: Fields, tr: Triage, weber: Weber, at: number) {
   };
 }
 
+export const NOTE_REQUEST = "Requested today: pure-tone audiometry (a hearing test) to rule out sudden sensorineural hearing loss.";
+
 export async function draftLetter(payload: ReturnType<typeof letterPayload>): Promise<{ text: string; source: Source }> {
   const m = model("letter", () =>
     getGenerativeModel(ai, {
@@ -278,12 +280,15 @@ export async function draftLetter(payload: ReturnType<typeof letterPayload>): Pr
     }),
   );
   const r = await timed("Write the doctor note", "PREFER_IN_CLOUD", () => m.generateContent(`Write a short referral-style note a patient can hand to a doctor (ENT or emergency department) today.
-Use only the data below. Do not invent a name, age, history or findings. Leave "Name: ____" and "Date of birth: ____" lines for the patient to fill in.
+Use only the data below. Do not invent a name, age, history or findings. Do not add a "Requested today" line, because the app puts one above your note. Leave "Name: ____" and "Date of birth: ____" lines for the patient to fill in.
 Structure, as plain text with these headings on their own lines: Reason for visit, Symptoms and timeline, Home ear-vs-ear tone check, Request.
 In the tone check section explain in one sentence that it was an uncalibrated home check in Chrome with headphones, giving only the difference between the ears in dB relative to each other (not dB HL), so it needs confirming with audiometry. List the gap at each frequency and which ear was worse. If the hum test is left, right or middle, add one sentence saying where the hum was louder and that this is only a rough bedside check.
 In Request, ask for same-day assessment for possible sudden sensorineural hearing loss, otoscopy, tuning fork tests and audiometry, in line with AAO-HNS 2019 guidance. Keep it under 220 words. No markdown symbols.
 Data: ${JSON.stringify(payload)}`));
-  return { text: tidy(r.response.text()), source: (r.response.inferenceSource as Source) ?? "in_cloud" };
+  // The request line is fixed text, not model output, so it is always first and always worded the same.
+  // AAO-HNS 2019: distinguish sensorineural from conductive loss at first presentation (KAS 1) and get audiometry promptly (KAS 4).
+  const body = tidy(r.response.text()).replace(/^\s*Requested today:[^\n]*\n+/i, "");
+  return { text: `${NOTE_REQUEST}\n\n${body}`, source: (r.response.inferenceSource as Source) ?? "in_cloud" };
 }
 
 // ---------- 4. Where to go today, cloud with Google Search grounding ----------
