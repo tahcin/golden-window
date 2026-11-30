@@ -1,0 +1,9 @@
+// Golden Window: the built site (dist/) served as Cloudflare Workers static assets.
+// Build and deploy: `npm run deploy`.
+{
+  "name": "golden-window",
+  "account_id": "4627bf18a59329110c2a7a42c5562620",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "goldenwindow.tahcin.tech", "custom_domain": true }]
+}
