@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { deleteTest, listTests } from "../lib/store";
@@ -14,7 +14,7 @@ const STOPS = [
     h: 0,
     open: 1,
     clock: "Hour 0",
-    text: "At most 32 to 65% of cases recover on their own.",
+    text: "Only about a third to two thirds recover on their own.",
     src: "AAO-HNS talking points",
     href: "https://www.entnet.org/sites/default/files/SHL-talking-points-physicians.pdf",
   },
@@ -52,8 +52,6 @@ const STOPS = [
   },
 ];
 
-const clockLabel = (h: number) => (h <= 72 ? `Hour ${Math.round(h)}` : `Day ${Math.floor(h / 24)}`);
-
 /** Scroll position (0 to 1) mapped onto the stops. Each stop holds for a while, then the clock runs to the next one.
  *  The fact shown always belongs to the band the clock is in, so the label and the fact change at the same moment. */
 function at(p: number) {
@@ -81,7 +79,17 @@ function useReducedMotion() {
   return r;
 }
 
-export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; hasHistory: boolean; onTracker: () => void }) {
+export function Home({
+  onStart,
+  hasHistory,
+  onTracker,
+  nanoChip,
+}: {
+  onStart: () => void;
+  hasHistory: boolean;
+  onTracker: () => void;
+  nanoChip?: ReactNode;
+}) {
   const reduced = useReducedMotion();
   const [p, setP] = useState(0);
   const chapter = useRef<HTMLElement>(null);
@@ -139,6 +147,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
             )}
           </div>
           <p className="hero-note">Free and no account. You need Chrome, headphones and a quiet room.</p>
+          {nanoChip}
           <div className="banner emergency" role="note">
             <div className="alert-row">
               <span style={{ color: "var(--emergency)" }}>
@@ -167,7 +176,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
           <div className="stage-copy">
             <h2>The window for treatment narrows by the hour</h2>
             <div className="clock" aria-hidden>
-              {clockLabel(now.hours)}
+              {STOPS[now.i].clock}
             </div>
             <ol className="rail" aria-hidden>
               {STOPS.map((s, k) => (
@@ -190,7 +199,7 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
             {reduced && (
               <label className="slider">
                 <span>Move through time</span>
-                <input type="range" aria-valuetext={clockLabel(now.hours)} min={0} max={1000} value={Math.round(p * 1000)} onChange={(e) => setP(+e.target.value / 1000)} />
+                <input type="range" aria-valuetext={STOPS[now.i].clock} min={0} max={1000} value={Math.round(p * 1000)} onChange={(e) => setP(+e.target.value / 1000)} />
               </label>
             )}
             <ol className="sr-only">
@@ -207,9 +216,9 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
         </div>
       </section>
 
-      <section className="section">
+      <section id="how" className="section" aria-labelledby="how-h">
         <div className="section-head reveal">
-          <h2>How the check works</h2>
+          <h2 id="how-h">How the check works</h2>
         </div>
         <div className="steps">
           {HOW.map((h, k) => (
@@ -223,9 +232,22 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
         </div>
       </section>
 
-      <section className="section">
+      <section id="story" className="section story-block" aria-labelledby="story-h">
+        <div className="story-grid reveal">
+          <Owl mood="idle" size={88} className="story-owl" />
+          <div className="stack">
+            <h2 id="story-h">Why I built this</h2>
+            <p className="story-text">
+              My right ear felt blocked one morning in October and I was sent home with ear drops. It was <mark>five days</mark> before anyone tested
+              my hearing.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="runs" className="section" aria-labelledby="runs-h">
         <div className="section-head reveal">
-          <h2>Your words stay on your laptop</h2>
+          <h2 id="runs-h">Your words stay on your laptop</h2>
           <p className="lead">Fixed rules from clinical guidance decide how urgent you are. The AI only explains them.</p>
         </div>
         <div className="runs reveal">
@@ -264,7 +286,6 @@ export function Home({ onStart, hasHistory, onTracker }: { onStart: () => void; 
       <section className="closing reveal">
         <Owl mood="idle" size={104} />
         <h2>If one ear changed suddenly, check it today</h2>
-        <p className="lead">I built this after my own blocked ear went five days without a hearing test.</p>
         <button className="btn lg" onClick={onStart}>
           Start the five-minute check
           <Arrow />

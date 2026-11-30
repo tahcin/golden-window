@@ -10,9 +10,11 @@ import { Home, Tracker } from "./components/Pages";
 import { Result } from "./components/Result";
 import { Story } from "./components/Story";
 import { Headphones, Hum, ToneTest } from "./components/Test";
-import { Mark, NanoChip, Progress } from "./components/ui";
+import { NanoChip } from "./components/ui";
+import { CheckBar, SiteNav } from "./components/Nav";
 
 type Step = "home" | "story" | "fields" | "headphones" | "tones" | "hum" | "result" | "tracker";
+const REQUIRED: (keyof Fields)[] = ["hearing_change", "hours_since_onset", "affected_ear"];
 const FLOW: Step[] = ["story", "fields", "headphones", "tones", "hum", "result"];
 
 export default function App() {
@@ -27,6 +29,9 @@ export default function App() {
   const [tested, setTested] = useState(false);
   const [at, setAt] = useState(Date.now());
   const [hasHistory, setHasHistory] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const touched = useRef<Set<keyof Fields>>(new Set());
+  const readId = useRef(0);
   const sim = simProfile();
 
   useEffect(() => {
@@ -50,15 +55,10 @@ export default function App() {
     }
   }, [step]);
 
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 520);
-    on();
-    window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, []);
 
   function restart() {
+    readId.current++;
+    setFilling(false);
     setFields(EMPTY_FIELDS);
     setFieldSource(null);
     setFormNote(null);
@@ -87,36 +87,56 @@ export default function App() {
       <a className="skip" href="#main">
         Skip to main content
       </a>
-      <header className={`top no-print${scrolled ? " scrolled" : ""}`}>
-        <div className="top-inner">
-          <button className="brand" onClick={() => setStep("home")} aria-label="Golden Window, home">
-            <Mark /> Golden Window
-          </button>
-          <div className="top-right">
-            <NanoChip state={nano} />
-            {step === "home" && (
-              <button className={`btn sm top-cta${scrolled ? " show" : ""}`} onClick={() => setStep("story")} tabIndex={scrolled ? 0 : -1}>
-                Start the check
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      {step === "home" ? (
+        <SiteNav onHome={() => window.scrollTo({ top: 0 })} onStart={() => setStep("story")} onTracker={() => setStep("tracker")} />
+      ) : (
+        <CheckBar
+          step={idx >= 0 && step !== "result" ? idx + 1 : null}
+          total={FLOW.length - 1}
+          nano={nano}
+          onExit={() => {
+            readId.current++;
+            setFilling(false);
+            setStep("home");
+          }}
+        />
+      )}
       <main id="main" tabIndex={-1} className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : "flow"}>
-        {idx >= 0 && step !== "result" && <Progress step={idx + 1} total={FLOW.length - 1} />}
         <div key={step} className={step === "home" ? "" : "step-in"}>
-        {step === "home" && <Home onStart={() => setStep("story")} hasHistory={hasHistory} onTracker={() => setStep("tracker")} />}
+        {step === "home" && <Home onStart={() => setStep("story")} hasHistory={hasHistory} onTracker={() => setStep("tracker")} nanoChip={<NanoChip state={nano} />} />}
         {step === "story" && (
           <Story
             nano={nano}
-            onDone={(f, source, ms) => {
-              setFields(f);
-              setFieldSource({ source, ms });
+            onReading={(p) => {
+              const id = ++readId.current;
+              touched.current = new Set();
+              setFields(EMPTY_FIELDS);
+              setFieldSource(null);
               setFormNote(null);
+              setFilling(true);
               setStep("fields");
-              nanoState().then(setNano);
+              p.then((r) => {
+                if (id !== readId.current) return;
+                // Gemini Nano fills only the answers the person has not already chosen.
+                setFields((prev) => {
+                  const next = { ...prev } as Record<string, unknown>;
+                  for (const k of Object.keys(r.fields) as (keyof Fields)[]) if (!touched.current.has(k)) next[k] = r.fields[k];
+                  return next as unknown as Fields;
+                });
+                setFieldSource({ source: r.source, ms: r.ms });
+                setFilling(false);
+                nanoState().then(setNano);
+              }).catch((e) => {
+                console.warn(e);
+                if (id !== readId.current) return;
+                setFilling(false);
+                setFormNote("Gemini Nano could not read that, so please choose the answers yourself. Your words were not sent anywhere.");
+              });
             }}
             onSkip={(reason) => {
+              readId.current++;
+              touched.current = new Set();
+              setFilling(false);
               setFields(EMPTY_FIELDS);
               setFieldSource(null);
               setFormNote(reason ? `${reason}, so here is a short form instead. Your words were not sent anywhere.` : null);
@@ -127,12 +147,25 @@ export default function App() {
         {step === "fields" && (
           <FieldsForm
             fields={fields}
-            setFields={setFields}
+            setFields={(f) => {
+              for (const k of Object.keys(f) as (keyof Fields)[]) if (f[k] !== fields[k]) touched.current.add(k);
+              setFields(f);
+            }}
             source={fieldSource?.source ?? null}
             ms={fieldSource?.ms ?? null}
             note={formNote}
-            onNext={() => setStep("headphones")}
+            filling={filling}
+            pending={(k) => filling && !touched.current.has(k)}
+            chosen={(k) => touched.current.has(k)}
+            canContinue={!filling || REQUIRED.every((k) => touched.current.has(k))}
+            onNext={() => {
+              readId.current++;
+              setFilling(false);
+              setStep("headphones");
+            }}
             onEmergency={() => {
+              readId.current++;
+              setFilling(false);
               setTested(false);
               setAt(Date.now());
               setStep("result");
