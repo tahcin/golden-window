@@ -5,9 +5,9 @@ const fmtHz = (f: number) => (f >= 1000 ? `${f / 1000}k` : `${f}`);
 
 /** Ear-vs-ear chart. Drawn like an audiogram: higher on the chart means the ear heard quieter sounds. */
 export function EarChart({ t }: { t: Thresholds }) {
-  const W = 560;
-  const H = 280;
-  const pad = { l: 44, r: 16, t: 18, b: 34 };
+  const W = 460;
+  const H = 260;
+  const pad = { l: 28, r: 56, t: 30, b: 50 };
   const vals = FREQS.flatMap((f) => [t.left[f], t.right[f]]).filter((v): v is number => v != null);
   const lo = Math.min(-90, Math.floor((Math.min(...vals) - 5) / 10) * 10);
   const hi = Math.max(-20, Math.ceil((Math.max(...vals) + 5) / 10) * 10);
@@ -34,16 +34,16 @@ export function EarChart({ t }: { t: Thresholds }) {
         {ticks.map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#efe8dc" />
-            <text x={pad.l - 8} y={y(v) + 4} textAnchor="end">
-              {v - hi === 0 ? "louder" : ""}
-            </text>
           </g>
         ))}
-        <text x={pad.l - 8} y={pad.t + 4} textAnchor="end">
-          quieter
+        <text x={pad.l - 20} y={14}>
+          Quieter sounds heard
+        </text>
+        <text x={pad.l - 20} y={H - 30}>
+          Needed louder sounds
         </text>
         {FREQS.map((f, i) => (
-          <text key={f} x={x(i)} y={H - 10} textAnchor="middle">
+          <text key={f} x={x(i)} y={H - 8} textAnchor="middle">
             {fmtHz(f)} Hz
           </text>
         ))}
@@ -98,14 +98,15 @@ export function EarChart({ t }: { t: Thresholds }) {
 
 /** Recovery trend: the largest ear-vs-ear gap at each saved check. */
 export function TrendChart({ tests }: { tests: TestRecord[] }) {
-  const W = 560;
+  const W = 460;
   const H = 220;
-  const pad = { l: 40, r: 16, t: 16, b: 34 };
+  const pad = { l: 40, r: 36, t: 16, b: 34 };
   const pts = tests.map((t) => ({ at: t.at, gap: asymmetry(t.thresholds).maxGap }));
   const top = Math.max(40, Math.ceil(Math.max(...pts.map((p) => p.gap)) / 10) * 10);
   const x = (i: number) => (pts.length === 1 ? (W + pad.l - pad.r) / 2 : pad.l + (i * (W - pad.l - pad.r)) / (pts.length - 1));
   const y = (v: number) => H - pad.b - (v * (H - pad.t - pad.b)) / top;
   const ticks = Array.from({ length: top / 10 + 1 }, (_, i) => i * 10);
+  const sameDay = new Set(pts.map((p) => new Date(p.at).toDateString())).size === 1 && pts.length > 1;
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Largest gap between ears over time">
       {ticks.map((v) => (
@@ -125,7 +126,9 @@ export function TrendChart({ tests }: { tests: TestRecord[] }) {
         <g key={p.at}>
           <circle cx={x(i)} cy={y(p.gap)} r={5} fill="var(--gold)" />
           <text x={x(i)} y={H - 10} textAnchor="middle">
-            {new Date(p.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+            {sameDay
+              ? new Date(p.at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+              : new Date(p.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
           </text>
         </g>
       ))}

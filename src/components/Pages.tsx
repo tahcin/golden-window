@@ -84,7 +84,7 @@ export function Tracker({ onBack, onStart }: { onBack: () => void; onStart: () =
         <>
           <div className="card stack">
             <TrendChart tests={tests} />
-            <p className="muted">The dashed line marks a 30 dB gap. Home checks vary by about 5 to 10 dB from day to day, so look at the trend.</p>
+            <p className="muted">The dashed line marks a 30 dB gap. A home check moves a little from one day to the next, so look at the trend rather than one reading.</p>
           </div>
           <table className="table">
             <thead>

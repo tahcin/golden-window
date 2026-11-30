@@ -507,7 +507,7 @@ textarea.story:focus,
 .chart text {
   font-family: var(--font);
   fill: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .legend {
   display: flex;
