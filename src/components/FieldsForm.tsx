@@ -67,7 +67,7 @@ export function FieldsForm({
             <SourceBadge source={source} ms={ms ?? undefined} note="your words stayed here" />
           </div>
         )}
-        {note && <div className="banner info">{note}</div>}
+        {note && <div className="banner">{note}</div>}
       </div>
 
       {fields.neuro_red_flags && (

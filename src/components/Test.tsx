@@ -54,7 +54,7 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
             Wired or Bluetooth both work. Sit somewhere quiet. Play the tone, then set your volume so it is clear and comfortable. Leave the volume
             there for the rest of the check.
           </p>
-          {sim && <div className="banner info">Simulated listener ({sim}) for demos. The tone test will answer by itself.</div>}
+          {sim && <SimNote sim={sim} />}
         </div>
         <div className="row">
           <button className="btn ghost" onClick={playBoth} disabled={playing}>
@@ -64,6 +64,11 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
             The volume is comfortable
           </button>
         </div>
+        {sim && (
+          <button className="link" style={{ alignSelf: "flex-start" }} onClick={() => setPhase("ok")}>
+            Skip the headphone setup (simulated listener)
+          </button>
+        )}
       </div>
     );
 
@@ -94,7 +99,7 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
           </button>
         )}
         {problem && (
-          <div className="banner info">
+          <div className="banner">
             {problem}
             {problem.startsWith("You could not") && (
               <div>
@@ -212,6 +217,7 @@ export function ToneTest({
       <div className="stack" style={{ textAlign: "center", alignItems: "center" }}>
         <h2>Press whenever you hear beeps</h2>
         <p className="lead">Even very faint ones. Some rounds are silent on purpose, so do not guess.</p>
+        {sim && <SimNote sim={sim} />}
       </div>
       <div className="listen">
         <div className="ears">
@@ -248,25 +254,34 @@ export function Hum({ onDone }: { onDone: (w: Weber) => void }) {
           never makes the advice less urgent.
         </p>
       </div>
-      <div className="seg">
-        <button className="btn ghost" onClick={() => onDone("left")}>
+      <div className="stack" style={{ gap: 10 }}>
+        <button className="btn ghost block" onClick={() => onDone("left")}>
           Louder in my left ear
         </button>
-        <button className="btn ghost" onClick={() => onDone("middle")}>
+        <button className="btn ghost block" onClick={() => onDone("middle")}>
           In the middle
         </button>
-        <button className="btn ghost" onClick={() => onDone("right")}>
+        <button className="btn ghost block" onClick={() => onDone("right")}>
           Louder in my right ear
         </button>
       </div>
       <div className="row">
         <button className="link" onClick={() => onDone("unsure")}>
-          I can not tell
+          I cannot tell
         </button>
         <button className="link" onClick={() => onDone("skipped")}>
           Skip this
         </button>
       </div>
+    </div>
+  );
+}
+
+function SimNote({ sim }: { sim: string }) {
+  return (
+    <div className="banner sim" role="note">
+      Demo mode: a simulated listener ({sim.replace("-ssnhl", " ear loss")}) answers the tone test by itself. Remove ?sim from the address to test
+      your own ears.
     </div>
   );
 }

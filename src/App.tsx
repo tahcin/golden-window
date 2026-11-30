@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { explain, nanoState, type NanoState } from "./lib/ai";
+import { explain, nanoState, runStore, type NanoState } from "./lib/ai";
 import { triage } from "./lib/triage";
 import { simProfile } from "./lib/audio";
 import { loadRemoteConfig } from "./lib/firebase";
@@ -47,6 +47,7 @@ export default function App() {
     setWeber("skipped");
     setTested(false);
     setCatchMisses(0);
+    runStore.clear();
     setStep("story");
   }
 
@@ -65,14 +66,14 @@ export default function App() {
   return (
     <div className="shell">
       <header className="top no-print">
-        <button className="brand" onClick={() => setStep("home")}>
-          <Mark /> Golden Window
-        </button>
-        <div className="top-right">
+        <div className="top-inner">
+          <button className="brand" onClick={() => setStep("home")} aria-label="Golden Window, home">
+            <Mark /> Golden Window
+          </button>
           <NanoChip state={nano} />
         </div>
       </header>
-      <main className={step === "result" ? "wide" : ""}>
+      <main className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : ""}>
         {idx >= 0 && step !== "result" && <Progress step={idx + 1} total={FLOW.length - 1} />}
         {step === "home" && <Home onStart={() => setStep("story")} hasHistory={hasHistory} onTracker={() => setStep("tracker")} />}
         {step === "story" && (

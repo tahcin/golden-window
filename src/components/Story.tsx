@@ -133,9 +133,9 @@ export function Story({
           <span className="muted">{text.length > 0 ? `${text.length} characters` : ""}</span>
         </div>
       </div>
-      {err && <div className="banner info">{err}</div>}
+      {err && <div className="banner">{err}</div>}
       <div className="stack">
-        <button className="btn block" disabled={!text.trim() || !!busy} onClick={go}>
+        <button className="btn block" disabled={!text.trim() || !!busy} aria-busy={!!busy} onClick={go}>
           {busy ? (
             <>
               <Spinner /> {busy}

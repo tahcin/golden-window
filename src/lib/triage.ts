@@ -109,7 +109,7 @@ export function triage(f: Fields, t: Thresholds, weber: Weber): Triage {
   } else if (f.hearing_change === "gradual") {
     raise("soon");
     reasons.push(
-      "Your hearing changed gradually. Hearing that has worsened over days to weeks should be checked urgently, within 2 weeks, by an ENT or hearing service.",
+      "Your hearing changed gradually. UK guidance (NICE NG98) says hearing that got worse over 4 to 90 days should be seen within 2 weeks by an ENT or hearing service, so this check keeps that advice unless a doctor tells you otherwise.",
     );
   }
   if (f.ear_fullness && recent && f.hearing_change !== "gradual") {
@@ -167,7 +167,7 @@ export function triage(f: Fields, t: Thresholds, weber: Weber): Triage {
     today: {
       headline: "Possible sudden sensorineural hearing loss. Get seen today.",
       action:
-        "Go to an emergency department or an urgent ENT clinic today. Treatment works best when it starts early, so do not wait to see if it clears.",
+        "Go to an emergency department or an urgent ENT clinic today. Do not wait to see if it clears: guidance is to start treatment without delay, because a later start is linked to a poorer recovery.",
     },
     soon: {
       headline: "Get an urgent hearing appointment, within 2 weeks",

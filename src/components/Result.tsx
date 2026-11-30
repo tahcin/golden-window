@@ -1,9 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
-import { careQuery, draftLetter, explain, findCare, isOffline, letterPayload, setOffline, type CarePlace } from "../lib/ai";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { careQuery, draftLetter, explain, findCare, isOffline, letterPayload, runStore, setOffline, type CarePlace } from "../lib/ai";
 import { triage } from "../lib/triage";
 import type { Fields, Source, Thresholds, Weber } from "../lib/types";
 import { EarChart } from "./charts";
-import { EMERGENCY_NUMBERS, SourceBadge, Spinner, Switch } from "./ui";
+import { EMERGENCY_NUMBERS, Icon, SourceBadge, Spinner, Switch } from "./ui";
+
+const LEVEL_LABEL = {
+  emergency: "Emergency",
+  today: "Within 24 hours",
+  soon: "Within 2 weeks",
+  check: "No sudden change found",
+} as const;
 
 export function Result({
   fields,
@@ -44,22 +51,24 @@ export function Result({
   return (
     <div className="stack-lg">
       <section className={`result ${tr.level}`} aria-live="polite">
+        <span className="level">
+          <Icon name={tr.level === "check" ? "check" : tr.level === "emergency" ? "phone" : tr.level === "today" ? "alert" : "clock"} size={20} />
+          {LEVEL_LABEL[tr.level]}
+        </span>
         <h1>{tr.headline}</h1>
         <p>{tr.action}</p>
-        {(tr.level === "emergency" || tr.level === "today") && (
-          <p style={{ fontSize: 15.5 }}>
-            Face drooping, weakness, numbness or slurred speech: call your emergency number now ({EMERGENCY_NUMBERS}).
-          </p>
-        )}
-        {tr.level === "today" && (
+        {(tr.level === "today" || tr.level === "soon") && (
           <div className="row no-print" style={{ marginTop: 6 }}>
-            <a className="btn sm" href="#help">
+            <a className="btn sm on-colour" href="#help">
               Find where to go today
             </a>
-            <a className="btn ghost sm" href="#letter">
+            <a className="btn sm on-colour ghost" href="#letter">
               Get a note for the doctor
             </a>
           </div>
+        )}
+        {tr.level !== "check" && (
+          <p className="fine">Face drooping, weakness, numbness or slurred speech: call your emergency number now ({EMERGENCY_NUMBERS}).</p>
         )}
       </section>
 
@@ -69,9 +78,7 @@ export function Result({
           {exp && <SourceBadge source={exp.source} />}
         </div>
         {exp ? (
-          <p className="body" style={{ fontSize: 17.5 }}>
-            {exp.text}
-          </p>
+          <p className="explain">{exp.text}</p>
         ) : expErr ? (
           <p className="body">{tr.action}</p>
         ) : (
@@ -92,19 +99,25 @@ export function Result({
       <section className="stack">
         <h3>Why this advice</h3>
         <ul className="reasons">
-          {tr.reasons.map((r) => (
-            <li key={r}>{r}</li>
+          {[
+            ...tr.reasons,
+            ...(tr.weberNote ? [tr.weberNote] : []),
+            ...(catchMisses > 1
+              ? [`You pressed during ${catchMisses} silent rounds, so the tone results may be less exact. That does not change the advice.`]
+              : []),
+            ...(!tested && tr.level !== "emergency" ? ["You did not finish the tone test, so this advice is based on what you told me."] : []),
+          ].map((r, i) => (
+            <li key={r} data-n={i + 1}>
+              {r}
+            </li>
           ))}
-          {tr.weberNote && <li>{tr.weberNote}</li>}
-          {catchMisses > 1 && (
-            <li>You pressed during {catchMisses} silent rounds, so the tone results may be less exact. That does not change the advice.</li>
-          )}
-          {!tested && tr.level !== "emergency" && <li>You did not finish the tone test, so this advice is based on what you told me.</li>}
         </ul>
       </section>
 
       {tr.level !== "check" && <FindCare />}
       <Letter payload={letterPayload(fields, tr, weber, at)} />
+
+      <RunLog />
 
       <section className="stack no-print">
         <h3>Track your recovery</h3>
@@ -166,12 +179,12 @@ function FindCare() {
         }}
       >
         <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="City, for example Bengaluru" aria-label="City" />
-        <button className="btn" disabled={!city.trim() || busy}>
+        <button className="btn" disabled={!city.trim() || busy} aria-busy={busy}>
           {busy ? <Spinner /> : "Search"}
         </button>
       </form>
       {city.trim() && !res && <p className="muted">Sends: "{careQuery(city)}"</p>}
-      {err && <div className="banner info">{err}</div>}
+      {err && <div className="banner">{err}</div>}
       {(err || res) && <MapLinks city={city} />}
       {res && (
         <div className="stack">
@@ -255,7 +268,7 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
             </div>
           </details>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <button className="btn" onClick={go} disabled={busy}>
+            <button className="btn" onClick={go} disabled={busy} aria-busy={busy}>
               {busy ? (
                 <>
                   <Spinner /> {off ? "Writing on this laptop" : "Writing the note"}
@@ -270,11 +283,11 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
           </div>
         </>
       )}
-      {err && <div className="banner info">{err}</div>}
+      {err && <div className="banner">{err}</div>}
       {text && (
         <>
           {source === "on_device" && (
-            <div className="banner info no-print">The cloud could not be reached, so Gemini Nano wrote this note on your laptop. Nothing was sent.</div>
+            <div className="banner no-print">The cloud could not be reached, so Gemini Nano wrote this note on your laptop. Nothing was sent.</div>
           )}
           <textarea className="letter" value={text} onChange={(e) => setText(e.target.value)} aria-label="Note for the doctor" />
           <div className="row no-print">
@@ -303,6 +316,32 @@ function Letter({ payload }: { payload: ReturnType<typeof letterPayload> }) {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+function RunLog() {
+  const runs = useSyncExternalStore(runStore.subscribe, runStore.get);
+  if (!runs.length) return null;
+  return (
+    <section className="card stack no-print">
+      <div className="stack" style={{ gap: 6 }}>
+        <h3>What ran where in this check</h3>
+        <p className="muted">Every AI step goes through Firebase AI Logic, which picks Gemini Nano on this laptop or Gemini in the cloud for each job.</p>
+      </div>
+      <div className="runlog">
+        {runs.map((r, i) => (
+          <div key={i}>
+            <span className="job">{r.job}</span>
+            <span className={`where ${r.source === "on_device" ? "device" : r.source === "in_cloud" ? "cloud" : "failed"}`}>
+              <span className="dot" />
+              {r.source === "on_device" ? "This laptop, Gemini Nano" : r.source === "in_cloud" ? "Cloud, Gemini" : "Did not run"}
+            </span>
+            <code>{r.mode}</code>
+            <span className="ms">{(r.ms / 1000).toFixed(1)} s</span>
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

@@ -44,6 +44,43 @@ export async function nanoState(): Promise<NanoState> {
   }
 }
 
+// ---------- run log: what ran where, shown on the result page ----------
+
+export interface Run {
+  job: string;
+  mode: "ONLY_ON_DEVICE" | "PREFER_ON_DEVICE" | "PREFER_IN_CLOUD" | "ONLY_IN_CLOUD";
+  source: Source | "failed";
+  ms: number;
+}
+let runs: Run[] = [];
+const runListeners = new Set<() => void>();
+function logRun(r: Run) {
+  runs = [...runs, r];
+  runListeners.forEach((l) => l());
+}
+export const runStore = {
+  subscribe(l: () => void) {
+    runListeners.add(l);
+    return () => runListeners.delete(l);
+  },
+  get: () => runs,
+  clear() {
+    runs = [];
+    runListeners.forEach((l) => l());
+  },
+};
+async function timed<T extends { response: { inferenceSource?: unknown } }>(job: string, mode: Run["mode"], call: () => Promise<T>): Promise<T> {
+  const t0 = performance.now();
+  try {
+    const r = await call();
+    logRun({ job, mode, source: (r.response.inferenceSource as Source) ?? (mode.includes("CLOUD") ? "in_cloud" : "on_device"), ms: Math.round(performance.now() - t0) });
+    return r;
+  } catch (e) {
+    logRun({ job, mode, source: "failed", ms: Math.round(performance.now() - t0) });
+    throw e;
+  }
+}
+
 // ---------- 1. Read the story, on device only ----------
 
 const fieldsSchema = {
@@ -137,7 +174,7 @@ export function raiseFromKeywords(text: string, f: Fields): Fields {
 
 export async function readStory(text: string): Promise<{ fields: Fields; source: Source; ms: number }> {
   const t0 = performance.now();
-  const r = await storyReader().generateContent(storyPrompt(text));
+  const r = await timed("Read your description", "ONLY_ON_DEVICE", () => storyReader().generateContent(storyPrompt(text)));
   const raw = parse<Partial<Fields> & { onset_days_ago?: number; onset_clock_hour?: number }>(r.response.text());
   const { onset_days_ago: days = -1, onset_clock_hour: hour = -1, ...rest } = raw;
   let fields: Fields = { ...EMPTY_FIELDS, ...rest };
@@ -174,8 +211,14 @@ const explained = new Map<string, Promise<{ text: string; source: Source; replac
 export function explain(f: Fields, tr: Triage) {
   const key = JSON.stringify(explainPayload(f, tr));
   let p = explained.get(key);
+  if (!p && import.meta.env.DEV) {
+    // Local development only: reuse earlier answers so UI work does not spend the shared free quota.
+    const hit = localStorage.getItem(`gw-dev-explain:${key}`);
+    if (hit) p = Promise.resolve(JSON.parse(hit));
+  }
   if (!p) {
     p = explainNow(f, tr);
+    if (import.meta.env.DEV) p.then((r) => localStorage.setItem(`gw-dev-explain:${key}`, JSON.stringify(r))).catch(() => {});
     p.catch(() => explained.delete(key));
     explained.set(key, p);
   }
@@ -190,11 +233,11 @@ async function explainNow(f: Fields, tr: Triage): Promise<{ text: string; source
       onDeviceParams: { createOptions: TEXT },
     }),
   );
-  const r = await m.generateContent(`You explain a hearing check result to a worried adult in plain, warm English.
+  const r = await timed("Explain the result", "PREFER_ON_DEVICE", () => m.generateContent(`You explain a hearing check result to a worried adult in plain, warm English.
 The advice below was decided by fixed medical rules. Repeat its urgency exactly. Never soften it, never say it is probably wax or a cold, never suggest waiting, and never claim a diagnosis.
-Write 3 or 4 sentences in second person: what the check found, why the timing matters (treatment for sudden hearing loss works best when started early), and what to do next, using what_to_do. No emoji. No headings, no lists.
-Result: ${JSON.stringify(explainPayload(f, tr))}`);
-  const text = r.response.text().trim();
+Write 3 or 4 sentences in second person: what the check found, why the timing matters (guidelines say prompt management may improve recovery, and a delay to treatment is linked to poorer outcomes), and what to do next, using what_to_do. No emoji. No headings, no lists.
+Result: ${JSON.stringify(explainPayload(f, tr))}`));
+  const text = tidy(r.response.text());
   const source = (r.response.inferenceSource as Source) ?? "on_device";
   if (!text || !safeExplanation(text)) return { text: tr.action, source, replaced: true };
   return { text, source, replaced: false };
@@ -228,13 +271,13 @@ export async function draftLetter(payload: ReturnType<typeof letterPayload>): Pr
       onDeviceParams: { createOptions: TEXT },
     }),
   );
-  const r = await m.generateContent(`Write a short referral-style note a patient can hand to a doctor (ENT or emergency department) today.
+  const r = await timed("Write the doctor note", "PREFER_IN_CLOUD", () => m.generateContent(`Write a short referral-style note a patient can hand to a doctor (ENT or emergency department) today.
 Use only the data below. Do not invent a name, age, history or findings. Leave "Name: ____" and "Date of birth: ____" lines for the patient to fill in.
 Structure, as plain text with these headings on their own lines: Reason for visit, Symptoms and timeline, Home ear-vs-ear tone check, Request.
 In the tone check section explain in one sentence that it was an uncalibrated home check in Chrome with headphones, giving only the difference between the ears in dB relative to each other (not dB HL), so it needs confirming with audiometry. List the gap at each frequency and which ear was worse. If the hum test is left, right or middle, add one sentence saying where the hum was louder and that this is only a rough bedside check.
 In Request, ask for same-day assessment for possible sudden sensorineural hearing loss, otoscopy, tuning fork tests and audiometry, in line with AAO-HNS 2019 guidance. Keep it under 220 words. No markdown symbols.
-Data: ${JSON.stringify(payload)}`);
-  return { text: r.response.text().trim(), source: (r.response.inferenceSource as Source) ?? "in_cloud" };
+Data: ${JSON.stringify(payload)}`));
+  return { text: tidy(r.response.text()), source: (r.response.inferenceSource as Source) ?? "in_cloud" };
 }
 
 // ---------- 4. Where to go today, cloud with Google Search grounding ----------
@@ -256,8 +299,8 @@ export async function findCare(city: string): Promise<CarePlace & { source: Sour
       inCloudParams: { model: getCloudModelName(), tools: [{ googleSearch: {} }] },
     }),
   );
-  const r = await m.generateContent(`${careQuery(city)}.
-List up to 4 real places that can see an adult today: hospital emergency departments with an ENT service first, then ENT clinics with same-day or walk-in appointments. For each give the name, area, and a phone number only if the search results show one. One line each, starting with "- ". Then one sentence reminding the reader to call ahead and to go to the nearest emergency department if unsure. Do not invent anything not in the search results.`);
+  const r = await timed("Find where to go today", "ONLY_IN_CLOUD", () => m.generateContent(`${careQuery(city)}.
+List up to 4 real places that can see an adult today: hospital emergency departments with an ENT service first, then ENT clinics with same-day or walk-in appointments. For each give the name, area, and a phone number only if the search results show one. One line each, starting with "- ". Then one sentence reminding the reader to call ahead and to go to the nearest emergency department if unsure. Do not invent anything not in the search results.`));
   const res = r.response;
   const meta = res.candidates?.[0]?.groundingMetadata;
   const sources =
@@ -273,6 +316,14 @@ List up to 4 real places that can see an adult today: hospital emergency departm
 }
 
 // ---------- helpers ----------
+
+/** House style for model text shown to people: no dashes used as punctuation. */
+function tidy(text: string) {
+  return text
+    .trim()
+    .replace(/ *\u2014 */g, ", ")
+    .replace(/ +[\u2013-] +/g, ", ");
+}
 
 function dedupe<T extends { title: string }>(xs: T[]) {
   const seen = new Set<string>();
