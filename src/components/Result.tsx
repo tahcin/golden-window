@@ -3,6 +3,7 @@ import { careQuery, draftLetter, explain, findCare, isOffline, letterPayload, ru
 import { triage } from "../lib/triage";
 import type { Fields, Source, Thresholds, Weber } from "../lib/types";
 import { EarChart } from "./charts";
+import { Owl } from "./Owl";
 import { EMERGENCY_NUMBERS, Icon, SourceBadge, Spinner, Switch } from "./ui";
 
 const LEVEL_LABEL = {
@@ -74,7 +75,10 @@ export function Result({
 
       <section className="ai-block">
         <div className="ai-head">
-          <h3>What this means</h3>
+          <div className="ai-title">
+            <Owl mood={!exp && !expErr ? "think" : tr.level === "check" ? "idle" : "calm"} size={56} />
+            <h3>What this means</h3>
+          </div>
           {exp && <SourceBadge source={exp.source} />}
         </div>
         {exp ? (

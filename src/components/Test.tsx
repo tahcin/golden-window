@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { audio, playPulses, SIM_PROFILES, Staircase } from "../lib/audio";
+import { Owl } from "./Owl";
 import { FREQS, type Ear, type Freq, type Thresholds, type Weber } from "../lib/types";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -115,6 +116,7 @@ export function Headphones({ sim, onDone }: { sim: string | null; onDone: () => 
 
   return (
     <div className="stack-lg">
+      <Owl mood="hello" headphones size={110} className="step-owl" />
       <div className="stack">
         <h2>Now the ear test</h2>
         <p className="lead">
@@ -220,16 +222,25 @@ export function ToneTest({
         {sim && <SimNote sim={sim} />}
       </div>
       <div className="listen">
-        <div className="ears">
-          <span className={`ear-pill ${cur.ear === "left" ? "on" : ""}`}>Left ear</span>
-          <span className={`ear-pill ${cur.ear === "right" ? "on" : ""}`}>Right ear</span>
+        <div className="listen-row">
+          <span className={`ear-side left${cur.ear === "left" ? " on" : ""}`}>
+            <b>Left ear</b>
+            <span>{cur.ear === "left" ? "Listening now" : ears[0] === "left" ? "Done" : "Next"}</span>
+          </span>
+          <Owl mood="listen" ear={cur.ear} tone={!!sim && tone} headphones size={150} />
+          <span className={`ear-side right${cur.ear === "right" ? " on" : ""}`}>
+            <b>Right ear</b>
+            <span>{cur.ear === "right" ? "Listening now" : ears[0] === "right" ? "Done" : "Next"}</span>
+          </span>
         </div>
         <button className={`hear-btn ${flash ? "flash" : ""}`} onPointerDown={press} aria-label="I hear it">
-          <span className={`ring ${sim && tone ? "on" : ""}`} />I hear it
+          <span className={`ring ${sim && tone ? "on" : ""}`} />
+          I hear it
+          <small>or press the space bar</small>
         </button>
         <div className="dots" aria-label={`Tone ${idx + 1} of ${order.length}`}>
-          {order.map((_, k) => (
-            <span key={k} className={k < idx ? "done" : k === idx ? "now" : ""} />
+          {order.map((o, k) => (
+            <span key={k} className={`${o.ear} ${k < idx ? "done" : k === idx ? "now" : ""}`} />
           ))}
         </div>
         <p className="muted">

@@ -37,13 +37,14 @@ export function EarChart({ t, compact = false }: { t: Thresholds; compact?: bool
       .join(" ");
   const ticks: number[] = [];
   for (let v = lo; v <= hi; v += 10) ticks.push(v);
+  const both = FREQS.map((f, i) => (t.left[f] != null && t.right[f] != null ? i : -1)).filter((i) => i >= 0);
 
   return (
     <div className="stack" style={{ gap: 12 }}>
       <div ref={ref} style={{ width: "100%" }}>
         <svg className="chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Your two ears compared at four pitches">
           {ticks.map((v) => (
-            <line key={v} x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#eceef1" />
+            <line key={v} x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--line)" />
           ))}
           <text x={pad.l} y={14} style={{ fontSize: 13 }}>
             Heard quieter tones
@@ -51,17 +52,24 @@ export function EarChart({ t, compact = false }: { t: Thresholds; compact?: bool
           <text x={pad.l} y={H - 8} style={{ fontSize: 13 }}>
             Needed louder tones
           </text>
+          {both.length > 1 && (
+            <polygon
+              className="gap-fill"
+              points={[...both.map((i) => `${x(i)},${y(t.left[FREQS[i]]!)}`), ...[...both].reverse().map((i) => `${x(i)},${y(t.right[FREQS[i]]!)}`)].join(" ")}
+              fill="var(--gold-soft)"
+            />
+          )}
           {FREQS.map((f, i) => {
             const l = t.left[f];
             const r = t.right[f];
             if (l == null || r == null) return null;
-            return <line key={`g${f}`} x1={x(i)} x2={x(i)} y1={y(l)} y2={y(r)} stroke="#c4cad2" strokeWidth={2} strokeDasharray="3 4" />;
+            return <line key={`g${f}`} x1={x(i)} x2={x(i)} y1={y(l)} y2={y(r)} stroke="#b9a98f" strokeWidth={2} strokeDasharray="3 4" />;
           })}
-          <polyline points={line("left")} fill="none" stroke="var(--left)" strokeWidth={2.5} />
-          <polyline points={line("right")} fill="none" stroke="var(--right)" strokeWidth={2.5} />
+          <polyline className="draw" pathLength={1} points={line("left")} fill="none" stroke="var(--left)" strokeWidth={3} strokeLinejoin="round" />
+          <polyline className="draw" pathLength={1} points={line("right")} fill="none" stroke="var(--right)" strokeWidth={3} strokeLinejoin="round" />
           {FREQS.map((f, i) =>
             t.left[f] == null ? null : (
-              <g key={`l${f}`} stroke="var(--left)" strokeWidth={2.75} strokeLinecap="round">
+              <g key={`l${f}`} className="mark" stroke="var(--left)" strokeWidth={2.75} strokeLinecap="round">
                 <line x1={x(i) - 6} y1={y(t.left[f]!) - 6} x2={x(i) + 6} y2={y(t.left[f]!) + 6} />
                 <line x1={x(i) - 6} y1={y(t.left[f]!) + 6} x2={x(i) + 6} y2={y(t.left[f]!) - 6} />
               </g>
@@ -69,7 +77,7 @@ export function EarChart({ t, compact = false }: { t: Thresholds; compact?: bool
           )}
           {FREQS.map((f, i) =>
             t.right[f] == null ? null : (
-              <circle key={`r${f}`} cx={x(i)} cy={y(t.right[f]!)} r={6.5} fill="#fff" stroke="var(--right)" strokeWidth={2.75} />
+              <circle key={`r${f}`} className="mark" cx={x(i)} cy={y(t.right[f]!)} r={6.5} fill="#fff" stroke="var(--right)" strokeWidth={2.75} />
             ),
           )}
         </svg>
@@ -82,9 +90,7 @@ export function EarChart({ t, compact = false }: { t: Thresholds; compact?: bool
           return (
             <div key={f} style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 2 }}>
               <span style={{ fontSize: 14, color: "var(--muted)" }}>{fmtHz(f)}</span>
-              <span style={{ fontSize: compact ? 16 : 18, fontWeight: 600, color: gap != null && gap >= 30 ? "var(--ink)" : "var(--body)" }}>
-                {gap == null ? "–" : `${gap} dB`}
-              </span>
+              <span className={`gap-val${gap != null && gap >= 30 ? " big" : ""}`}>{gap == null ? "–" : `${gap} dB`}</span>
             </div>
           );
         })}
@@ -133,7 +139,7 @@ export function TrendChart({ tests }: { tests: TestRecord[] }) {
       <svg className="chart" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Largest gap between your ears at each check">
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="#eceef1" />
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} stroke="var(--line)" />
             <text x={pad.l - 10} y={y(v) + 5} textAnchor="end">
               {v}
             </text>
@@ -146,10 +152,10 @@ export function TrendChart({ tests }: { tests: TestRecord[] }) {
         <text x={W - pad.r} y={y(30) - 8} textAnchor="end" style={{ fill: "var(--ink)", fontSize: 13 }}>
           30 dB gap
         </text>
-        <polyline points={pts.map((p, i) => `${x(i)},${y(p.gap)}`).join(" ")} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
+        <polyline points={pts.map((p, i) => `${x(i)},${y(p.gap)}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth={3} className="draw" pathLength={1} />
         {pts.map((p, i) => (
           <g key={p.at}>
-            <circle cx={x(i)} cy={y(p.gap)} r={5.5} fill="#fff" stroke="var(--accent)" strokeWidth={2.5} />
+            <circle cx={x(i)} cy={y(p.gap)} r={5.5} fill="#fff" stroke="var(--ink)" strokeWidth={3} className="draw" pathLength={1} />
             {i % every === 0 && (
               <text x={x(i)} y={H - 10} textAnchor="middle">
                 {sameDay

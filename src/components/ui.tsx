@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import type { Source } from "../lib/types";
 import type { NanoState } from "../lib/ai";
 
-export function Mark({ size = 28 }: { size?: number }) {
+export function Mark({ size = 30 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#0c0f14" />
-      <path d="M10 23v-8a6 6 0 0 1 12 0v8" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M7.5 23h17" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="16" cy="17.5" r="2.6" fill="#fff" />
+      <path d="M5 29V14a11 11 0 0 1 22 0v15Z" fill="#1b1712" />
+      <path d="M8.5 26V14.5a7.5 7.5 0 0 1 15 0V26Z" fill="#f2b544" />
+      <path d="M16 7v19M8.5 18h15" stroke="#1b1712" strokeWidth="2" />
+      <rect x="3" y="26" width="26" height="3.5" rx="1.2" fill="#1b1712" />
     </svg>
   );
 }

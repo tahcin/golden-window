@@ -39,6 +39,14 @@ export default function App() {
     window.scrollTo({ top: 0 });
   }, [step]);
 
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 520);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
   function restart() {
     setFields(EMPTY_FIELDS);
     setFieldSource(null);
@@ -65,16 +73,24 @@ export default function App() {
 
   return (
     <div className="shell">
-      <header className="top no-print">
+      <header className={`top no-print${scrolled ? " scrolled" : ""}`}>
         <div className="top-inner">
           <button className="brand" onClick={() => setStep("home")} aria-label="Golden Window, home">
             <Mark /> Golden Window
           </button>
-          <NanoChip state={nano} />
+          <div className="top-right">
+            <NanoChip state={nano} />
+            {step === "home" && (
+              <button className={`btn sm top-cta${scrolled ? " show" : ""}`} onClick={() => setStep("story")} tabIndex={scrolled ? 0 : -1}>
+                Start the check
+              </button>
+            )}
+          </div>
         </div>
       </header>
-      <main className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : ""}>
+      <main className={step === "home" ? "landing" : step === "result" || step === "tracker" ? "wide" : "flow"}>
         {idx >= 0 && step !== "result" && <Progress step={idx + 1} total={FLOW.length - 1} />}
+        <div key={step} className={step === "home" ? "" : "step-in"}>
         {step === "home" && <Home onStart={() => setStep("story")} hasHistory={hasHistory} onTracker={() => setStep("tracker")} />}
         {step === "story" && (
           <Story
@@ -137,6 +153,7 @@ export default function App() {
           />
         )}
         {step === "tracker" && <Tracker onBack={() => setStep("home")} onStart={restart} />}
+        </div>
       </main>
       <footer className="foot">
         <div className="foot-inner">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { prepareNano, readStory, type NanoState } from "../lib/ai";
 import type { Fields, Source } from "../lib/types";
+import { Owl } from "./Owl";
 import { Spinner } from "./ui";
 
 const EXAMPLE =
@@ -102,7 +103,10 @@ export function Story({
   return (
     <div className="stack-lg">
       <div className="stack">
-        <h2>Tell me what happened</h2>
+        <div className="page-head">
+          <h2>Tell me what happened</h2>
+          <Owl mood={busy ? "think" : "hello"} size={84} />
+        </div>
         <p className="lead">
           In your own words: which ear, when it started, how it sounds, and anything else you noticed. Gemini Nano reads this on your laptop. It is
           never uploaded.
